@@ -8,9 +8,23 @@ from datetime import datetime, timedelta
 import urllib.parse
 
 # [1. 마스터 보안 설정]
-MASTER_CODE = "lumen_secret_99"  # 🔑 마스터 비밀번호
-TELEGRAM_TOKEN = '8369798851:AAH7EYXjvJppJf5Pp3RcMjsAeI4LaBsRK1I'
-CHAT_ID = '7628406047'
+# 실제 값은 환경 변수 또는 Streamlit Secrets(.streamlit/secrets.toml)에서만 읽습니다.
+def _get_secret(name):
+    """환경 변수에서 먼저 읽고, 없으면 Streamlit secrets를 사용합니다."""
+    value = os.getenv(name)
+    if value and value.strip():
+        return value.strip()
+    try:
+        value = st.secrets.get(name)
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    except Exception:
+        pass
+    return ""
+
+MASTER_CODE = _get_secret("MASTER_CODE")
+TELEGRAM_TOKEN = _get_secret("TELEGRAM_TOKEN")
+CHAT_ID = _get_secret("CHAT_ID")
 
 st.set_page_config(page_title="Lumen Quant | 로또 AI 분석 포털", page_icon="🕒", layout="wide")
 
@@ -65,6 +79,8 @@ def fetch_lotto_detail(drw_no):
     return {"회차": drw_no, "추첨일": "데이터 없음", "번호": [1,2,3,4,5,6], "보너스": 7, "1등당첨금": 0, "1등당첨자수": 0, "총판매금액": 0}
 
 def send_telegram(msg):
+    if not TELEGRAM_TOKEN or not CHAT_ID:
+        return
     try:
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
         requests.get(url, params={"chat_id": CHAT_ID, "text": msg, "parse_mode": "Markdown"})
@@ -82,7 +98,7 @@ def get_ball_ui(nums):
 with st.sidebar:
     st.markdown("### 🔑 마스터 로그인")
     input_code = st.text_input("Admin Code", type="password")
-    is_master = (input_code == MASTER_CODE)
+    is_master = bool(MASTER_CODE) and (input_code == MASTER_CODE)
     if is_master: st.success("마스터 권한이 활성화되었습니다.")
     st.markdown("---")
     st.markdown("**[포털 안내]**\n방문객 누구나 무료로 AI 번호 추출 및 전회차 당첨 조회가 가능합니다.")
